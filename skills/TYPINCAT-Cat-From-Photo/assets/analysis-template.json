@@ -1,0 +1,48 @@
+{
+  "name": "我家小猫",
+  "bodyColor": "#F2A452",
+  "headColor": "#F7B866",
+  "tailColor": "#E8943E",
+  "whiteMarkings": true,
+  "eyeLeft": "#7EC8F0",
+  "eyeRight": "#7EC8F0",
+  "pupilLeft": "#2B2A33",
+  "pupilRight": "#2B2A33",
+  "pattern": "Tabby",
+  "patternColor": "#A9683B",
+  "patternColor2": "#6B3F28",
+  "patternStrength": 0.65,
+  "patternSeed": 7,
+  "chin": 0.35,
+  "width": 1.15,
+  "roundEars": false,
+  "tail": "Long",
+  "accessories": {
+    "wings": false,
+    "halo": false,
+    "bow": false,
+    "hat": false,
+    "bell": false,
+    "glasses": false,
+    "bowColor": "#F0A7B6",
+    "hatColor": "#454C70",
+    "collarColor": "#D9534F"
+  },
+  "environment": {
+    "keyboardFrame": "#3D4763",
+    "keycap": "#F7F4EE",
+    "keycapAccent": "#8FD3C2",
+    "mouse": "#FFFFFF",
+    "mousePad": "#BFE1D8",
+    "box": "#C99A63",
+    "tape": "#F2DEB8"
+  },
+  "thumb": null,
+  "paint": {
+    "head": null,
+    "body": null,
+    "armL": null,
+    "armR": null,
+    "tail": null
+  }
+}

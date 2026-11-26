@@ -34,6 +34,18 @@
 - **接入 Claude Code**：AI 干活时它敲键盘，需要你确认时歪头冒问号
 - **隐私优先**：按键只在本机用来做动画，不保存、不联网
 
+### Agent skill：用照片生成可导入小猫
+
+本仓库提供 `skills/typincat-cat-from-photo`。Agent 读取该 skill 后，可以分析用户上传的猫咪照片，生成毛色、花纹、眼睛、脸型、尾巴和配饰设定，并打包成 `.typincat` 文件。
+
+标准指令：
+
+```text
+用 typincat-cat-from-photo skill，把我上传的猫图做成 TYPINCAT 桌宠，生成可导入的 .typincat 文件
+```
+
+生成后在 TYPINCAT 中右键小猫 → 调整小猫 → 导入，选择生成的 `.typincat` 即可。
+
 ![](images/zh_1.png)
 ![](images/zh_2.png)
 ![](images/zh_3.png)
