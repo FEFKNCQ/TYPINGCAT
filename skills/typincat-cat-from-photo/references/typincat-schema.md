@@ -154,3 +154,49 @@ BodySize = ( 1.60,  1.70)
 | 不对称 / 复杂花纹 | `pattern = 0` 并用 paint 图层补偿 |
 
 不要把图片中不存在项圈、帽子、蝴蝶结强行识别为配饰。
+
+## 直接替换存档（绕过导入按钮）
+
+界面“导入小猫”的最终效果是把 `.typincat` 解包并保存为运行时存档：
+
+```text
+<persistentDataPath>/look.json
+<persistentDataPath>/paint/head.png
+<persistentDataPath>/paint/body.png
+<persistentDataPath>/paint/armL.png
+<persistentDataPath>/paint/armR.png
+<persistentDataPath>/paint/tail.png
+```
+
+Windows 绿色版通常对应：
+
+```text
+%USERPROFILE%\AppData\LocalLow\TypingWithLove\TypingWithLove
+```
+
+槽位目录：
+
+```text
+<persistentDataPath>\cats\slot1
+<persistentDataPath>\cats\slot2
+<persistentDataPath>\cats\slot3
+<persistentDataPath>\cats\slot4
+<persistentDataPath>\cats\slot5
+```
+
+每个槽位内部也是：
+
+```text
+look.json
+name.txt
+thumb.png
+paint/*.png
+```
+
+注意事项：
+
+- `.typincat` 文件本身不会在启动时自动读取，必须先解包
+- 替换当前猫存档前必须退出 TYPINCAT，否则退出时可能把内存中的旧猫保存回去
+- 替换后必须重新启动 TYPINCAT 才会生效
+- 缺失的 paint 层应写透明 PNG，模拟 `CatPaint.Load(clearMissing: true)`
+- 写入槽位仍需用户在界面点“使用”该槽位，不能自动切换当前猫

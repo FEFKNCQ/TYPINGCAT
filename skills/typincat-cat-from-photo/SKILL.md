@@ -21,7 +21,7 @@ TYPINCAT 不使用图片皮肤。它是参数化 2D 猫：`look.json` 控制毛�
 - 不要询问“实拍还是卡通”；照片、截图、卡通图一视同仁
 - 是什么猫就做什么猫，不添加图片中不存在的配饰
 - 默认尽量还原，不要只给颜色表；必须产出可导入的 `.typincat`
-- TYPINCAT 没有公开 MCP / CLI；Agent 只能生成文件，然后让用户在软件中导入，或在可操作 GUI 时自动导入
+- TYPINCAT 没有公开 MCP / CLI；Agent 可以生成文件后走 GUI 导入，也可以用脚本直接替换运行时存档
 
 ## 工作流程
 
@@ -98,16 +98,63 @@ node skills/typincat-cat-from-photo/scripts/inspect_typincat.mjs <output.typinca
 - 关键颜色正确
 - paint 文件尺寸正确
 
-### 6. 交付用户
+### 6. 直接安装（可选，绕过界面导入）
 
-告诉用户：
+`.typincat` 不会被 TYPINCAT 在启动时自动读取；界面导入本质上是把它解包写到 Unity `persistentDataPath`。因此可以直接替换存档文件代替 GUI 导入。
+
+先预览：
+
+```bash
+node skills/typincat-cat-from-photo/scripts/install_typincat.mjs <output.typincat> --dry-run
+```
+
+确认路径后安装：
+
+```bash
+node skills/typincat-cat-from-photo/scripts/install_typincat.mjs <output.typincat>
+```
+
+默认目标目录：
+
+```text
+Windows: %USERPROFILE%\AppData\LocalLow\TypingWithLove\TypingWithLove
+```
+
+可用 `--dir <path>` 覆盖。Windows 上脚本会检测 `TypingWithLove.exe` 是否仍在运行；若在运行，先退出 TYPINCAT，或明确加 `--force`。
+
+安装当前猫时：
+
+- 写入 `look.json`
+- 写入 `paint/head.png`、`body.png`、`armL.png`、`armR.png`、`tail.png`
+- 缺失 paint 层会写入透明 PNG，模拟导入时的 `clearMissing`
+- 旧文件会备份到目标目录下的 `typincat-backup-<timestamp>/`
+- 必须重新启动 TYPINCAT 才会生效
+
+如果要写入 5 个存档槽之一：
+
+```bash
+node skills/typincat-cat-from-photo/scripts/install_typincat.mjs <output.typincat> --slot 1
+```
+
+槽位写入后仍需在界面点“使用”该槽位，不是当前猫的直接替换。
+
+### 7. 交付用户
+
+直接安装后可告诉用户：
+
+```text
+已生成并安装：D:\path\to\my-cat.typincat
+已替换 TYPINCAT 当前猫存档，请重新启动 TYPINCAT 生效。
+```
+
+未直接安装时告诉用户：
 
 ```text
 已生成：D:\path\to\my-cat.typincat
 请在 TYPINCAT 中右键小猫 → 调整小猫 → 导入，选择此文件。
 ```
 
-如果 Agent 能操作 GUI，并且用户明确授权，可以自动执行导入；否则只生成文件，不声称已经导入。
+只有在脚本写入成功并提示用户重启后，才能声称“已替换存档”；不要在没有执行安装或 GUI 导入时声称已导入。
 
 ## 何时使用 paint 图层
 
@@ -136,11 +183,15 @@ tail.png  128x512
 - [ ] `build_typincat.mjs` 成功
 - [ ] `inspect_typincat.mjs` 成功
 - [ ] `.typincat` 文件名正确
-- [ ] 未向用户谎称已导入，除非确实完成 GUI 导入
+- [ ] 若直接安装：`install_typincat.mjs --dry-run` 路径正确
+- [ ] 若直接安装：TYPINCAT 已退出后再写入
+- [ ] 未向用户谎称已导入或已替换，除非实际操作成功
 
 ## 资源
 
 - `scripts/build_typincat.mjs`：分析 JSON → `.typincat`
 - `scripts/inspect_typincat.mjs`：回读 `.typincat` 并校验内容
+- `scripts/install_typincat.mjs`：直接替换 `persistentDataPath` 存档，绕过界面导入
+- `scripts/install_typincat.mjs`：直接替换 `persistentDataPath` 存档，绕过界面导入
 - `references/typincat-schema.md`：TYPINCAT 配置格式和字段说明
 - `assets/analysis-template.json`：AI 分析输出模板
