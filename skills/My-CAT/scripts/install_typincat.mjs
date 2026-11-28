@@ -114,17 +114,23 @@ function parseArgs(args) {
   let slot = null;
   let dryRun = false;
   let force = false;
+  let restoreLatest = false;
+  let noPreserve = false;
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
     if (arg === '--dir') dir = args[++i];
     else if (arg === '--slot') slot = Number(args[++i]);
     else if (arg === '--dry-run') dryRun = true;
     else if (arg === '--force') force = true;
+    else if (arg === '--restore-latest') restoreLatest = true;
+    else if (arg === '--no-preserve') noPreserve = true;
     else positional.push(arg);
   }
-  if (!positional[0]) fail('用法：node install_typincat.mjs <file.typincat> [--dir <persistentDataPath>] [--slot 1-5] [--dry-run] [--force]');
+  if (!restoreLatest && !positional[0]) {
+    fail('用法：node install_typincat.mjs <file.typincat> [--dir <persistentDataPath>] [--slot 1-5] [--dry-run] [--force] [--no-preserve] | --restore-latest');
+  }
   if (slot !== null && (!Number.isInteger(slot) || slot < 1 || slot > 5)) fail('--slot 必须是 1..5');
-  return { file: positional[0], dir, slot, dryRun, force };
+  return { file: positional[0], dir, slot, dryRun, force, restoreLatest, noPreserve };
 }
 
 function assertAppClosed(force) {
@@ -147,8 +153,97 @@ function writeFile(target, data, dryRun, written) {
   written.push(target);
 }
 
+function copyIfExists(source, target, dryRun, written) {
+  if (!fs.existsSync(source)) return false;
+  if (!dryRun) {
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(source, target);
+  }
+  written.push(target);
+  return true;
+}
+
+function latestBackupDir(target) {
+  if (!fs.existsSync(target)) return null;
+  const dirs = fs.readdirSync(target, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && /^typincat-backup-\d+$/.test(entry.name))
+    .map((entry) => ({ name: entry.name, time: fs.statSync(path.join(target, entry.name)).mtimeMs }))
+    .sort((a, b) => b.time - a.time);
+  return dirs.length ? path.join(target, dirs[0].name) : null;
+}
+
+function preserveCurrentCat(dataDir, target, dryRun, written, warnings) {
+  if (!fs.existsSync(path.join(target, 'look.json'))) return null;
+
+  let slotDir = null;
+  for (let i = 1; i <= 5; i += 1) {
+    const candidate = path.join(dataDir, 'cats', `slot${i}`);
+    if (!fs.existsSync(path.join(candidate, 'look.json'))) {
+      slotDir = candidate;
+      break;
+    }
+  }
+  if (!slotDir) {
+    warnings.push('5 个槽位都已占用，未自动保存原猫；旧文件仍保留在 typincat-backup 目录。');
+    return null;
+  }
+
+  copyIfExists(path.join(target, 'look.json'), path.join(slotDir, 'look.json'), dryRun, written);
+  writeFile(path.join(slotDir, 'name.txt'), Buffer.from('原版小猫\n', 'utf8'), dryRun, written);
+  copyIfExists(path.join(target, 'thumb.png'), path.join(slotDir, 'thumb.png'), dryRun, written);
+  for (const part of Object.keys(PAINT)) {
+    const source = path.join(target, 'paint', `${part}.png`);
+    const dest = path.join(slotDir, 'paint', `${part}.png`);
+    if (!copyIfExists(source, dest, dryRun, written)) {
+      const [width, height] = PAINT[part];
+      writeFile(dest, transparentPng(width, height), dryRun, written);
+    }
+  }
+  return slotDir;
+}
+
+function restoreLatestBackup(target, dryRun, written) {
+  const backupDir = latestBackupDir(target);
+  if (!backupDir) fail(`没有找到可恢复的备份：${target}`);
+  const look = path.join(backupDir, 'look.json');
+  if (!fs.existsSync(look)) fail(`备份缺少 look.json：${backupDir}`);
+  copyIfExists(look, path.join(target, 'look.json'), dryRun, written);
+  copyIfExists(path.join(backupDir, 'name.txt'), path.join(target, 'name.txt'), dryRun, written);
+  copyIfExists(path.join(backupDir, 'thumb.png'), path.join(target, 'thumb.png'), dryRun, written);
+  for (const part of Object.keys(PAINT)) {
+    const source = path.join(backupDir, 'paint', `${part}.png`);
+    const dest = path.join(target, 'paint', `${part}.png`);
+    if (!copyIfExists(source, dest, dryRun, written)) {
+      const [width, height] = PAINT[part];
+      writeFile(dest, transparentPng(width, height), dryRun, written);
+    }
+  }
+  return backupDir;
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
+  const dataDir = args.dir ? path.resolve(args.dir) : defaultDataDir();
+  const target = args.slot ? path.join(dataDir, 'cats', `slot${args.slot}`) : dataDir;
+  assertAppClosed(args.force);
+
+  const written = [];
+  if (args.restoreLatest) {
+    const restoredFrom = restoreLatestBackup(target, args.dryRun, written);
+    console.log(JSON.stringify({
+      ok: true,
+      dryRun: args.dryRun,
+      mode: 'restore-latest',
+      dataDir,
+      target,
+      restoredFrom,
+      written,
+      restartRequired: true,
+      note: '已从最近备份恢复。请重新启动 TYPINCAT 后生效。',
+    }, null, 2));
+    return;
+  }
+
   if (!fs.existsSync(args.file)) fail(`文件不存在：${args.file}`);
   const entries = readEntries(fs.readFileSync(args.file));
   if (!entries.has('look.json')) fail('.typincat 缺少 look.json');
@@ -158,12 +253,9 @@ function main() {
     fail(`look.json 解析失败：${error.message}`);
   }
 
-  const dataDir = args.dir ? path.resolve(args.dir) : defaultDataDir();
-  const target = args.slot ? path.join(dataDir, 'cats', `slot${args.slot}`) : dataDir;
-  assertAppClosed(args.force);
-
   const backupDir = path.join(target, `typincat-backup-${Date.now()}`);
   const backedUp = [];
+  const warnings = [];
   for (const name of ['look.json', 'name.txt', 'thumb.png', ...Object.keys(PAINT).map((p) => `paint/${p}.png`)]) {
     const source = path.join(target, name);
     if (!fs.existsSync(source)) continue;
@@ -175,7 +267,10 @@ function main() {
     }
   }
 
-  const written = [];
+  const preservedTo = !args.slot && !args.noPreserve
+    ? preserveCurrentCat(dataDir, target, args.dryRun, written, warnings)
+    : null;
+
   writeFile(path.join(target, 'look.json'), entries.get('look.json'), args.dryRun, written);
 
   if (args.slot) {
@@ -204,10 +299,14 @@ function main() {
     target,
     written,
     backedUp,
+    preservedTo,
+    warnings,
     restartRequired: true,
     note: args.slot
       ? '存档已写入。启动 TYPINCAT 后还需要在调整小猫界面点「使用」该槽位。'
-      : '当前猫已替换。请重新启动 TYPINCAT 后生效。',
+      : preservedTo
+        ? `当前猫已替换，原猫已保存到 ${preservedTo}。请重新启动 TYPINCAT 后生效。`
+        : '当前猫已替换。请重新启动 TYPINCAT 后生效。',
   }, null, 2));
 }
 

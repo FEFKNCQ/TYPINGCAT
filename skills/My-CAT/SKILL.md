@@ -114,7 +114,17 @@ Windows 默认存档目录：
 %USERPROFILE%\AppData\LocalLow\TypingWithLove\TypingWithLove
 ```
 
-脚本会备份旧文件，写入 `look.json` 与 5 张 paint PNG，缺失的 paint 用透明 PNG 补齐。写入后必须重新启动 TYPINCAT：
+脚本会备份旧文件，并在替换前自动把当前猫保存到第一个空槽位 `cats/slot1` 到 `cats/slot5`，命名为“原版小猫”。这样原来的猫不会消失，用户可在调整小猫界面点“使用”切回。
+
+脚本随后写入 `look.json` 与 5 张 paint PNG，缺失的 paint 用透明 PNG 补齐。若 5 个槽位都已占用，会跳过自动保存并在输出里给出警告；旧文件仍保留在备份目录。
+
+如需跳过自动保存，可加 `--no-preserve`。如需恢复最近一次替换前的状态：
+
+```bash
+node skills/My-CAT/scripts/install_typincat.mjs --dir "D:\TYPINGCATAppData" --restore-latest
+```
+
+写入后必须重新启动 TYPINCAT：
 
 ```bash
 node skills/My-CAT/scripts/bootstrap_typincat.mjs --dir "D:\TYPINGCAT" --start
@@ -152,6 +162,7 @@ tail.png  128x512
 - [ ] `inspect_typincat.mjs` 成功
 - [ ] `install_typincat.mjs --dry-run` 路径正确
 - [ ] TYPINCAT 已退出后再写存档
+- [ ] 原猫已自动保存到空槽位，或已明确确认槽位已满
 - [ ] 安装后已提示用户重启
 - [ ] 未修改 TYPINCAT 程序代码，原版动画全部保留
 

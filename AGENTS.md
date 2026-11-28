@@ -56,3 +56,6 @@
 - 不得声称“已导入生效”，除非 `install_typincat.mjs` 实际成功完成
 - GitHub 访问需要代理时，调用环境设置 `HTTP_PROXY` / `HTTPS_PROXY`
 - 旧存档会被备份到 `typincat-backup-<timestamp>/`，不要主动删除备份
+- 替换当前猫前，安装脚本会自动把原猫保存到第一个空槽位 `cats/slot1..5`，命名“原版小猫”；Agent 必须在结果里报告 `preservedTo`
+- 若 5 个槽位已满，Agent 必须明确告诉用户原猫只在备份目录中，可用 `--restore-latest` 恢复
+- 恢复最近备份：`node skills/My-CAT/scripts/install_typincat.mjs --dir "<persistentDataPath>" --restore-latest`
