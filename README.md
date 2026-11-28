@@ -34,17 +34,19 @@
 - **接入 Claude Code**：AI 干活时它敲键盘，需要你确认时歪头冒问号
 - **隐私优先**：按键只在本机用来做动画，不保存、不联网
 
-### Agent skill：用照片生成可导入小猫
+### Agent skill：My-CAT 照片生成专属桌宠
 
-本仓库提供 `skills/typincat-cat-from-photo`。Agent 读取该 skill 后，可以分析用户上传的猫咪照片，生成毛色、花纹、眼睛、脸型、尾巴和配饰设定，并打包成 `.typincat` 文件。
+本仓库提供 `skills/My-CAT`。Agent 读取该 skill 后，会从本仓库把 TYPINCAT 部署到本机 D 盘，分析用户上传的猫图，生成毛色、花纹、眼睛、脸型、尾巴和配饰设定，打包 `.typincat`，并直接替换运行时存档生效。
 
 标准指令：
 
 ```text
-用 typincat-cat-from-photo skill，把我上传的猫图做成 TYPINCAT 桌宠，生成可导入的 .typincat 文件
+帮我把github上作者FEFKNCQ的TYPINGCAT部署到本机D盘，并使用My-Cat技能按照我上传的猫咪图片帮我自定义我的专属桌宠，生成并直接导入
 ```
 
-生成后在 TYPINCAT 中右键小猫 → 调整小猫 → 导入，选择生成的 `.typincat` 即可。
+该流程只改外观数据，不修改 TYPINCAT 程序代码，因此敲键盘、扒鼠标、甩尾巴、眨眼、困倦、好奇、生气、被摸开心等原版动画效果全部保留。
+
+生成并写入存档后，需要重新启动 TYPINCAT 生效。
 
 ![](images/zh_1.png)
 ![](images/zh_2.png)
